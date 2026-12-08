@@ -31,6 +31,9 @@ Puppet::Type.type(:apt_key).provide(:apt_key) do
     key_array = key_output.split("\n").collect do |line|
       if line.start_with?('pub')
           pub_line = line
+          # Forget the fingerprint of the previous key's last subkey: without
+          # this, every key with subkeys was paired with the wrong fingerprint.
+          fpr_line = nil
       elsif line.start_with?('fpr')
           fpr_line = line
       end
