@@ -68,16 +68,20 @@ Puppet::Type.type(:apt_key).provide(:apt_key) do
   def self.prefetch(resources)
     apt_keys = instances
     resources.keys.each do |name|
-      if name.length == 40
-        if provider = apt_keys.find{ |key| key.fingerprint == name }
+      # Match by the id parameter, not only by the title: apt::source titles
+      # its keys "Add key: <id> from Apt::Source <name>", which never matched,
+      # so the key was added again on every run.
+      key_id = (resources[name][:id] || name).to_s
+      if key_id.length == 40
+        if provider = apt_keys.find{ |key| key.fingerprint == key_id }
           resources[name].provider = provider
         end
-      elsif name.length == 16
-        if provider = apt_keys.find{ |key| key.long == name }
+      elsif key_id.length == 16
+        if provider = apt_keys.find{ |key| key.long == key_id }
           resources[name].provider = provider
         end
-      elsif name.length == 8
-        if provider = apt_keys.find{ |key| key.short == name }
+      elsif key_id.length == 8
+        if provider = apt_keys.find{ |key| key.short == key_id }
           resources[name].provider = provider
         end
       end
